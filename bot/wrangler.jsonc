@@ -7,6 +7,11 @@
   "compatibility_flags": ["nodejs_compat"],
   "ai": { "binding": "AI" },
   "vars": { "DADOS_URL": "https://marcoaureliovillar.github.io/PY-PRICES-DVKG/data/busca" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Versão de teste que a Cloudflare monta em cada pull request. Sem os segredos, ela não atende o Telegram.
+  "previews": {
+    "ai": { "binding": "AI" },
+    "vars": { "DADOS_URL": "https://marcoaureliovillar.github.io/PY-PRICES-DVKG/data/busca" }
+  }
   // Os segredos TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID e TELEGRAM_PERMITIDOS são cadastrados no painel, nunca aqui.
 }
