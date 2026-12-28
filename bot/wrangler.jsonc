@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Precisa ser igual ao nome dado ao projeto na Cloudflare.
+  "name": "py-prices-bot",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "ai": { "binding": "AI" },
+  "vars": { "DADOS_URL": "https://marcoaureliovillar.github.io/PY-PRICES-DVKG/data/busca" },
+  "observability": { "enabled": true }
+  // Os segredos TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID são cadastrados no painel, nunca aqui.
+}

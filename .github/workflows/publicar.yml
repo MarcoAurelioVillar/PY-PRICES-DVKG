@@ -20,6 +20,7 @@ jobs:
         with:
           ref: main # a versão de agora, não a de quando a leitura começou
       - run: bash buscar_catalogo.sh --exclude='*.parcial.json' # rascunhos do robô não vão para o site
+      - run: python3 indice_busca.py # o que o bot do Telegram consulta
       - name: Pôr a versão nos arquivos da tela
         # Sem isto, o navegador pode misturar um arquivo antigo guardado com um novo, e a tela quebra.
         run: |

@@ -2,6 +2,11 @@
 __pycache__/
 # vai para o ramo "dados" (salvar_catalogo.sh)
 public/data/catalogo/
+# montado a cada publicação (indice_busca.py)
+public/data/busca/
+node_modules/
+.wrangler/
+.dev.vars*
 *.tmp
 # senhas e chaves nunca vão para o repositório
 .env*

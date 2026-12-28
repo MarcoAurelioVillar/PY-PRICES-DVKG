@@ -26,7 +26,7 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python test_scraper.py && python test_catalogo.py && node test_tela.js
+      - run: python test_scraper.py && python test_catalogo.py && python test_indice.py && node test_tela.js && node test_bot.mjs
       - name: Ler preços
         run: python scraper.py
         env:
