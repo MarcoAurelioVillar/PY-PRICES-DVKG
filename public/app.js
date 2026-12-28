@@ -43,7 +43,7 @@ function avisar(texto) {
 // ---------- Escolher os acompanhados ----------
 // A lista de verdade fica no robô. Aqui ficam só as mudanças ainda não aplicadas:
 // prefs.produtos = para entrar, prefs.tirar = para sair. A chave é o endereço do produto no site.
-const REPOSITORIO = 'https://github.com/1gords/PY-PRICES';
+const REPOSITORIO = 'https://github.com/MarcoAurelioVillar/PY-PRICES-DVKG';
 const chaveDe = (p) => new URL(p.source_url).pathname;
 let doRobo = new Set();
 const acompanhado = (chave) => doRobo.has(chave) ? !prefs.tirar.includes(chave) : chave in prefs.produtos;

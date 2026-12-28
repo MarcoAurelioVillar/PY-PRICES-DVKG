@@ -1,6 +1,6 @@
 # Tracker de preços do Paraguai
 
-**Site:** https://1gords.github.io/PY-PRICES/
+**Site:** https://marcoaureliovillar.github.io/PY-PRICES-DVKG/
 
 Site que mostra o menor preço de cada produto nas lojas do Paraguai, em dólar e em real, com histórico e avisos.
 Os preços vêm do [Compras Paraguai](https://www.comprasparaguai.com.br). O GitHub faz tudo sozinho e de graça: lê os preços a cada 6 horas, salva e atualiza o site.
@@ -48,9 +48,18 @@ Regras importantes:
 As estrelas das lojas e o "Meu alvo" da tela ficam só no seu navegador. O robô que manda avisos **não enxerga** esses dois; ele usa o `targets.json`.
 
 ## Como roda na nuvem
-Já está publicado em https://github.com/1gords/PY-PRICES, em repositório **público** (é o que deixa tudo grátis). Qualquer pessoa pode ver o código, a lista de produtos e os preços-alvo, então nunca escreva senha, chave ou dado pessoal nos arquivos.
+O código fica em https://github.com/MarcoAurelioVillar/PY-PRICES-DVKG, em repositório **público** (é o que deixa tudo grátis). Qualquer pessoa pode ver o código, a lista de produtos e os preços-alvo, então nunca escreva senha, chave ou dado pessoal nos arquivos.
 
-- **Acompanhar:** aba [Actions](https://github.com/1gords/PY-PRICES/actions). "Acompanhados" e "Catálogo" rodam sozinhos; o GitHub pode atrasar um pouco os horários.
+### Ligar pela primeira vez (cópia feita com fork)
+O GitHub desliga os robôs, o site e os pedidos em toda cópia. Ligue uma vez só, nesta ordem:
+
+1. **Robôs:** na aba Actions, aceite ligar os workflows. Se "Acompanhados" ou "Catálogo" aparecer desligado, abra e toque em **Enable workflow**.
+2. **Site:** em Settings → Pages → **Source**, escolha **GitHub Actions**.
+3. **Botão Enviar:** em Settings → General → Features, marque **Issues**.
+4. **Primeira publicação:** em Actions → Acompanhados, toque em **Run workflow**. Faça o mesmo em Catálogo, que leva algumas horas.
+
+### No dia a dia
+- **Acompanhar:** aba [Actions](https://github.com/MarcoAurelioVillar/PY-PRICES-DVKG/actions). "Acompanhados" e "Catálogo" rodam sozinhos; o GitHub pode atrasar um pouco os horários.
 - **Ler agora:** Actions → Acompanhados (ou Catálogo) → **Run workflow**.
 - **Editar no PC:** rode `git pull` antes, porque o robô também salva no repositório. Depois de editar, envie com `git push`.
 - **O ramo principal precisa ser o `main`:** os horários automáticos só funcionam no ramo principal.
