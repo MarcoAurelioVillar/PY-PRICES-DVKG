@@ -35,6 +35,8 @@
 
 const MAX_TERMOS = 8; // cada um é um arquivo a baixar; o plano gratuito permite 50 acessos por mensagem
 export const POR_RESPOSTA = 5;
+// Quem pede "iPhone 17 Pro" não quer o Pro Max nem um recondicionado: se não foram ditas, estas palavras vão para o fim da lista.
+const OUTRAS_VERSOES = ['max', 'plus', 'ultra', 'mini', 'lite', 'recondicionado', 'swap'];
 
 /**
  * Separa em palavras de busca. Precisa dar o mesmo resultado que termos() em indice_busca.py.
@@ -138,12 +140,15 @@ export async function procurar(pedido, indice, base, buscar = fetch) {
     return r;
   };
   const palavras = termos(pedido.busca).slice(0, MAX_TERMOS);
-  const partes = new Map(palavras.map((p) => [parteDe(p, indice.partes), /** @type {ArrayBuffer|null} */ (null)]));
+  const versoes = palavras.length ? OUTRAS_VERSOES.filter((v) => !palavras.includes(v)) : [];
+  const partes = new Map([...palavras, ...versoes].map((p) => [parteDe(p, indice.partes), /** @type {ArrayBuffer|null} */ (null)]));
   await Promise.all([...partes.keys()].map(async (n) => partes.set(n, await (await baixar(`p${n}.bin`)).arrayBuffer())));
 
+  /** @param {string} p */
+  const listaDe = (p) => lerLista(/** @type {ArrayBuffer} */ (partes.get(parteDe(p, indice.partes))), p);
   const desconhecidas = [], listas = [];
   for (const p of palavras) {
-    const lista = lerLista(/** @type {ArrayBuffer} */ (partes.get(parteDe(p, indice.partes))), p);
+    const lista = listaDe(p);
     if (lista.length) listas.push(lista); else desconhecidas.push(p);
   }
   if (!listas.length) return { produtos: [], total: 0, parcial: false, desconhecidas };
@@ -155,11 +160,15 @@ export async function procurar(pedido, indice, base, buscar = fetch) {
   const parcial = !comuns.length;
   let achados = parcial ? maisParecidos(listas, indice.total) : Array.from(comuns);
 
+  const outras = new Set(versoes.flatMap((v) => cruzar(achados, listaDe(v))));
+
   if (pedido.maximo || pedido.maisBarato) {
     const precos = new Float32Array(await (await baixar('precos.bin')).arrayBuffer());
     if (pedido.maximo) { const maximo = pedido.maximo; achados = achados.filter((n) => precos[n] <= maximo); }
     if (pedido.maisBarato) achados.sort((a, b) => precos[a] - precos[b]);
   }
+
+  if (outras.size) achados = [...achados.filter((n) => !outras.has(n)), ...achados.filter((n) => outras.has(n))];
 
   const primeiros = achados.slice(0, POR_RESPOSTA);
   const blocos = new Map(primeiros.map((n) => [Math.floor(n / indice.por_bloco), /** @type {any[][]} */ ([])]));

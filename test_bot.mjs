@@ -22,6 +22,7 @@ const itens = [
   ['/iphone-17-pro_1/', 'Apple iPhone 17 Pro 256GB', 1100, '', 30, '', null, null, 1100],
   ['/iphone-17-pro-512_2/', 'Apple iPhone 17 Pro 512GB', 1300, '', 20, '', null, null, 1300],
   ['/capa_3/', 'Capa iPhone 17 Pro <Azul> & Preta', 5, '', 1, 'Nissei', null, null, 5],
+  ['/iphone-17-pro-max_4/', 'Apple iPhone 17 Pro Max 1TB', 1500, '', 90, '', null, null, 1500],
   ...Array.from({ length: 500 }, (_, n) => [`/x_${n + 10}/`, `Produto genérico marca${n}`, n + 1, '', 2, '', null, null, 1]),
 ];
 fs.writeFileSync(path.join(pasta, 'catalogo/indice.json'), JSON.stringify({ grupos: { Celulares: { celular: 'Celulares' } }, categorias: { celular: { lido_em: '2026-01-10T12:00:00+00:00' } } }));
@@ -52,14 +53,16 @@ const indice = await carregarIndice(BASE);
 const buscar = (busca, extra = {}) => procurar({ busca, maximo: null, maisBarato: false, ...extra }, indice, BASE);
 const nomes = (r) => r.produtos.map((p) => p.link.match(/_(\d+)/)[1]);
 assert.ok(indice.partes > 1);
-assert.deepStrictEqual(nomes(await buscar('iphone 17 pro')), ['1', '2', '3']); // mais ofertas primeiro
-assert.deepStrictEqual(nomes(await buscar('iphone 17 pro', { maisBarato: true })), ['3', '1', '2']);
+assert.deepStrictEqual(nomes(await buscar('iphone 17 pro')), ['1', '2', '3', '4']); // mais ofertas primeiro; Pro Max no fim, porque não foi pedido
+assert.deepStrictEqual(nomes(await buscar('iphone 17 pro max')), ['4']);
+assert.strictEqual((await buscar('celulares')).total, 0); // a categoria não conta como palavra do produto
+assert.deepStrictEqual(nomes(await buscar('iphone 17 pro', { maisBarato: true })), ['3', '1', '2', '4']);
 assert.deepStrictEqual(nomes(await buscar('iphone 17 pro', { maximo: 1200 })), ['1', '3']);
 assert.deepStrictEqual(nomes(await buscar('iPhone 256 gigas')), ['1']);
 assert.deepStrictEqual(nomes(await buscar('marca499')), ['509']); // último bloco
 assert.strictEqual((await buscar('produto genérico')).total, 500);
 const parcial = await buscar('iphone marca7 pro');
-assert.ok(parcial.parcial && parcial.total === 3);
+assert.ok(parcial.parcial && parcial.total === 4);
 assert.deepStrictEqual((await buscar('iphone zzz constructor')).desconhecidas, ['zzz', 'constructor']);
 assert.strictEqual((await buscar('zzz')).total, 0);
 assert.strictEqual((await buscar('')).total, 0);

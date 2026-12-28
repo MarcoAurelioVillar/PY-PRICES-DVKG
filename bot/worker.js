@@ -19,7 +19,7 @@ const MAX_SEGUNDOS = 60; // áudios longos gastariam a cota gratuita do dia
 const MAX_BYTES = 5e6;
 const AJUDA = 'Envie um áudio ou texto com o produto. Exemplos:\n• "Quanto custa o iPhone 17 Pro de 256 gigas?"\n• "Perfume Lattafa até 30 dólares"\n• "SSD de 1 tera mais barato"';
 const INSTRUCOES = `Você extrai a busca de uma pergunta sobre preços de produtos em lojas do Paraguai. A pergunta veio de uma transcrição de voz em português e pode ter marcas escritas como se fala.
-- busca: só o produto (marca, modelo, capacidade, tamanho, cor, loja), como aparece em anúncios. Corrija a grafia de marcas e modelos conhecidos e escreva números com algarismos ("ifone dezessete pro 256 gigas" vira "iPhone 17 Pro 256GB"; "sovage" vira "Sauvage"). Não invente detalhes que não foram ditos.
+- busca: só o produto (marca, modelo, capacidade, tamanho, cor, loja), como aparece em anúncios, no singular. Corrija a grafia de marcas e modelos conhecidos e escreva números com algarismos ("ifone dezessete pro 256 gigas" vira "iPhone 17 Pro 256GB"; "sovage" vira "Sauvage"). Não invente detalhes que não foram ditos.
 - preco_maximo: o limite de preço dito, ou 0 se não houver.
 - moeda: "real" só se a pessoa falou em reais; senão "dolar".
 - mais_barato: true só se pediu explicitamente o mais barato ou o menor preço.`;

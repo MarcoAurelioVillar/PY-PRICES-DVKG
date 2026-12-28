@@ -63,14 +63,14 @@ def juntar(dados: Path) -> list[Produto]:
     produtos: dict[str, Produto] = {}
     indice = abrir(dados / "catalogo" / "indice.json")
     for grupo in indice.get("grupos", {}).values():
-        for slug, categoria in grupo.items():
+        for slug in grupo:
             arquivo = abrir(dados / "catalogo" / f"{slug}.json")
             lido_em = indice["categorias"].get(slug, {}).get("lido_em")
             for linha in arquivo.get("itens", []):
                 i = dict(zip(arquivo["colunas"], linha))
                 produtos[i["link"]] = {
                     "nome": i["nome"], "preco": i["preco"], "ofertas": i["ofertas"], "loja": i["loja"],
-                    "link": i["link"], "lido_em": lido_em, "extra": categoria,
+                    "link": i["link"], "lido_em": lido_em,
                 }
     for p in abrir(dados / "database.json").get("products", []):
         ofertas = [o for o in p["offers"] if o["in_stock"] and o["price_usd"]]
@@ -81,7 +81,7 @@ def juntar(dados: Path) -> list[Produto]:
         melhor = min(ofertas, key=lambda o: o["price_usd"])
         produtos[link] = {
             "nome": p["name"], "preco": melhor["price_usd"], "ofertas": len(ofertas), "loja": melhor["store_name"],
-            "link": link, "lido_em": melhor["last_seen_utc"], "extra": produtos.get(link, {}).get("extra", ""),
+            "link": link, "lido_em": melhor["last_seen_utc"],
         }
     return sorted(produtos.values(), key=lambda p: (-p["ofertas"], p["preco"], p["link"]))
 
@@ -100,7 +100,8 @@ def montar(dados: Path, agora: datetime) -> dict[str, Any]:
     produtos = juntar(dados)
     listas: dict[str, list[int]] = {}
     for n, p in enumerate(produtos):
-        for palavra in termos(f"{p['nome']} {p['loja']} {p['extra']}"):
+        # A categoria fica de fora: "HD e SSD" faria a busca por SSD trazer HDs. O nome já começa pelo tipo.
+        for palavra in termos(f"{p['nome']} {p['loja']}"):
             listas.setdefault(palavra, []).append(n)
 
     destino = dados / "busca"
