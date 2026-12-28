@@ -80,7 +80,7 @@ Avisa quando: o preço chega no `target_usd`, bate o menor valor em 30 dias, ou 
 ## Consultar preços por voz no Telegram (opcional)
 Mande um áudio ou texto para o seu bot, como "quanto custa o iPhone 17 Pro de 256 gigas?" ou "perfume Lattafa até 30 dólares". Ele responde com até 5 produtos, preço em dólar e em real, loja e link. Produtos vendidos em mais lojas vêm primeiro; diga "mais barato" para ordenar por preço.
 
-O bot roda no Cloudflare Workers, no plano gratuito, e só responde à sua conversa. Tudo abaixo pode ser feito no navegador do celular. **Nunca escreva o token em arquivos, pedidos ou conversas.**
+O bot roda no Cloudflare Workers, no plano gratuito, e só responde a você e às pessoas que você liberar. Tudo abaixo pode ser feito no navegador do celular. **Nunca escreva o token em arquivos, pedidos ou conversas.**
 
 1. **Criar o bot:** no Telegram, abra o @BotFather, envie `/newbot` e siga as perguntas. Guarde o token.
 2. **Publicar na Cloudflare:** no [painel](https://dash.cloudflare.com/?to=/:account/workers-and-pages), toque em **Create application** → **GitHub**, autorize e escolha este repositório. Preencha e salve:
@@ -93,7 +93,13 @@ O bot roda no Cloudflare Workers, no plano gratuito, e só responde à sua conve
 
 Depois disso, mudanças na pasta `bot/` vão para a Cloudflare sozinhas. Para não gerar publicações à toa a cada leitura de preços, em **Settings → Build → Build watch paths**, deixe só `bot/*`. Se trocar o token, repita os passos 3 e 4.
 
-- **Limites gratuitos por dia:** 10 mil "neurônios" de IA. Uma pergunta de 10 segundos gasta cerca de 30, ou seja, umas 300 perguntas. Se acabarem, volta a funcionar às 21h (horário de Brasília).
+**Liberar outras pessoas:**
+1. A pessoa procura o bot no Telegram e envia `/start`. Ele responde com o número dela, que ela manda para você.
+2. Cadastre, como no passo 3, o segredo `TELEGRAM_PERMITIDOS` com os números separados por vírgula, por exemplo `111111111, 222222222`. O seu continua em `TELEGRAM_CHAT_ID`.
+
+Para incluir ou retirar alguém, grave a lista inteira de novo: a Cloudflare não mostra o valor de um segredo salvo, então guarde uma cópia. Os números precisam ser do tipo **Secret**; como **Text**, somem na publicação seguinte.
+
+- **Limites gratuitos por dia (somando todas as pessoas):** 10 mil "neurônios" de IA. Uma pergunta de 10 segundos gasta cerca de 30, ou seja, umas 300 perguntas. Se acabarem, volta a funcionar às 21h (horário de Brasília).
 - **Privacidade:** o áudio passa pelo Telegram e pela IA da Cloudflare. O bot não guarda áudios nem perguntas.
 - **Se não responder:** veja **Logs**, no projeto da Cloudflare.
 

@@ -10,7 +10,8 @@ import { carregarIndice, procurar } from './busca.js';
  * @property {{ run: (modelo: string, entrada: object) => Promise<any> }} AI Workers AI.
  * @property {string} DADOS_URL Pasta data/busca do site.
  * @property {string} [TELEGRAM_BOT_TOKEN] Segredo: código dado pelo BotFather.
- * @property {string} [TELEGRAM_CHAT_ID] Segredo: única conversa atendida.
+ * @property {string} [TELEGRAM_CHAT_ID] Segredo: conversa do dono.
+ * @property {string} [TELEGRAM_PERMITIDOS] Segredo opcional: números das outras pessoas liberadas, separados por vírgula.
  */
 
 const TRANSCRITOR = '@cf/openai/whisper-large-v3-turbo';
@@ -215,6 +216,17 @@ export function escrever(ouvido, pedido, resultado, indice) {
 }
 
 /**
+ * Diz se a conversa pode usar o bot: a do dono ou uma da lista de permitidos.
+ * @param {number} chat_id
+ * @param {Ambiente} env
+ * @returns {boolean}
+ */
+export function permitido(chat_id, env) {
+  const numeros = `${env.TELEGRAM_CHAT_ID ?? ''},${env.TELEGRAM_PERMITIDOS ?? ''}`.split(/[\s,;]+/).filter(Boolean);
+  return numeros.includes(String(chat_id));
+}
+
+/**
  * Atende uma mensagem do Telegram.
  * @param {any} mensagem
  * @param {Ambiente} env
@@ -225,9 +237,13 @@ export async function atender(mensagem, env) {
   /** @param {string} text @param {object} [extra] */
   const responder = (text, extra = {}) => telegram(env, 'sendMessage', { chat_id, text, link_preview_options: { is_disabled: true }, ...extra });
   try {
-    if (String(chat_id) !== env.TELEGRAM_CHAT_ID?.trim()) {
-      // Bots são públicos. Outras pessoas só descobrem o próprio número, e apenas até o dono cadastrar o dele.
-      if (!env.TELEGRAM_CHAT_ID) await responder(`O número desta conversa é ${chat_id}. Cadastre-o na Cloudflare como TELEGRAM_CHAT_ID para eu começar a responder.`);
+    if (!permitido(chat_id, env)) {
+      // Bots são públicos. Quem não está na lista só descobre o próprio número, sem gastar a cota de IA.
+      if (env.TELEGRAM_CHAT_ID) {
+        if (mensagem.chat.type === 'private' && /^\/(start|id)\b/.test(mensagem.text ?? '')) {
+          await responder(`Este bot é particular. Para usar, envie este número a quem cuida dele: ${chat_id}`);
+        }
+      } else await responder(`O número desta conversa é ${chat_id}. Cadastre-o na Cloudflare como TELEGRAM_CHAT_ID para eu começar a responder.`);
       return;
     }
     const audio = mensagem.voice ?? mensagem.audio;
@@ -243,7 +259,8 @@ export async function atender(mensagem, env) {
   } catch (erro) {
     const motivo = String(erro instanceof Error ? erro.message : erro).replaceAll(env.TELEGRAM_BOT_TOKEN || '\0', '***').slice(0, 300);
     console.error('atender:', motivo);
-    await responder(erro instanceof Aviso ? erro.message : `Não consegui consultar agora. Tente de novo em alguns minutos ou escreva o produto em texto.\n\nMotivo técnico: ${motivo}`)
+    const dono = String(chat_id) === env.TELEGRAM_CHAT_ID?.trim(); // detalhes técnicos só interessam a quem cuida do bot
+    await responder(erro instanceof Aviso ? erro.message : `Não consegui consultar agora. Tente de novo em alguns minutos ou escreva o produto em texto.${dono ? `\n\nMotivo técnico: ${motivo}` : ''}`)
       .catch((e) => console.error(e.message));
   }
 }
