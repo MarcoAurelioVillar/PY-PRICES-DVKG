@@ -86,6 +86,22 @@ export async function senhaDoAviso(token) {
 }
 
 /**
+ * Diz em que etapa a falha aconteceu.
+ * @template T
+ * @param {string} nome
+ * @param {Promise<T>} promessa
+ * @returns {Promise<T>}
+ */
+async function etapa(nome, promessa) {
+  try {
+    return await promessa;
+  } catch (erro) {
+    if (erro instanceof Aviso) throw erro;
+    throw new Error(`${nome}: ${erro instanceof Error ? erro.message : erro}`);
+  }
+}
+
+/**
  * Baixa e transcreve um áudio do Telegram.
  * @param {{ file_id: string, duration?: number, file_size?: number }} audio
  * @param {Ambiente} env
@@ -102,13 +118,17 @@ async function transcrever(audio, env) {
   } catch {
     throw new Error('não consegui baixar o áudio'); // sem o erro original, que pode citar o endereço com o token
   }
-  const { text } = await comPrazo(env.AI.run(TRANSCRITOR, {
-    audio: Buffer.from(conteudo).toString('base64'),
-    language: 'pt',
+  const essencial = { audio: Buffer.from(conteudo).toString('base64'), language: 'pt' };
+  const ajustes = {
     vad_filter: true,
     condition_on_previous_text: false,
     initial_prompt: 'Consulta de preços de iPhone, Samsung Galaxy, Xiaomi Redmi, PlayStation, SSD, placa de vídeo e perfumes importados.',
-  }), 12000);
+  };
+  // Se o modelo recusar os ajustes, tenta só com o essencial. O prazo vale para as duas tentativas juntas.
+  const { text } = await comPrazo(env.AI.run(TRANSCRITOR, { ...essencial, ...ajustes }).catch((erro) => {
+    console.warn('transcrição com ajustes:', erro instanceof Error ? erro.message : erro);
+    return env.AI.run(TRANSCRITOR, essencial);
+  }), 15000);
   if (!text?.trim()) throw new Aviso('Não entendi o áudio. Tente de novo, mais perto do microfone.');
   return text.trim();
 }
@@ -213,13 +233,17 @@ export async function atender(mensagem, env) {
     const audio = mensagem.voice ?? mensagem.audio;
     if (!audio && (!mensagem.text || mensagem.text.startsWith('/'))) return void await responder(AJUDA);
     await telegram(env, 'sendChatAction', { chat_id, action: 'typing' }).catch(() => {});
-    const [texto, indice] = await Promise.all([audio ? transcrever(audio, env) : mensagem.text, carregarIndice(env.DADOS_URL)]);
+    const [texto, indice] = await Promise.all([
+      audio ? etapa('transcrição', transcrever(audio, env)) : mensagem.text,
+      etapa('índice', carregarIndice(env.DADOS_URL)),
+    ]);
     const pedido = await interpretar(texto.slice(0, 500), indice.dolar, env);
-    const resultado = await procurar(pedido, indice, env.DADOS_URL);
+    const resultado = await etapa('busca', procurar(pedido, indice, env.DADOS_URL));
     await responder(escrever(texto, pedido, resultado, indice), { parse_mode: 'HTML' });
   } catch (erro) {
-    console.error('atender:', erro instanceof Error ? erro.message : erro);
-    await responder(erro instanceof Aviso ? erro.message : 'Não consegui consultar agora. Tente de novo em alguns minutos ou escreva o produto em texto.')
+    const motivo = String(erro instanceof Error ? erro.message : erro).replaceAll(env.TELEGRAM_BOT_TOKEN || '\0', '***').slice(0, 300);
+    console.error('atender:', motivo);
+    await responder(erro instanceof Aviso ? erro.message : `Não consegui consultar agora. Tente de novo em alguns minutos ou escreva o produto em texto.\n\nMotivo técnico: ${motivo}`)
       .catch((e) => console.error(e.message));
   }
 }
