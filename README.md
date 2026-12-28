@@ -14,7 +14,7 @@ Os preços vêm do [Compras Paraguai](https://www.comprasparaguai.com.br). O Git
 - **Desligar:** feche a janela preta.
 - **Ler os preços agora:** abra o PowerShell nesta pasta e rode `.venv\Scripts\python scraper.py` (cerca de 2 minutos).
 - **Ler o catálogo agora:** `.venv\Scripts\python catalogo.py` (pula o que já foi lido nas últimas 20 horas). Só com o `abrir.bat` desligado, para não ler em dobro.
-- **Rodar os testes:** `.venv\Scripts\python test_scraper.py` `.venv\Scripts\python test_catalogo.py` e `node test_tela.js` (este precisa do Node instalado)
+- **Rodar os testes:** `.venv\Scripts\python test_scraper.py` `.venv\Scripts\python test_catalogo.py` `.venv\Scripts\python test_indice.py`, `node test_tela.js` e `node test_bot.mjs` (estes dois precisam do Node instalado)
 
 Instalar do zero em outro PC: `python -m venv .venv` e depois `.venv\Scripts\python -m pip install -r requirements.txt`.
 
@@ -77,6 +77,26 @@ Em **Settings → Secrets and variables → Actions → New repository secret**,
 
 Avisa quando: o preço chega no `target_usd`, bate o menor valor em 30 dias, ou uma loja volta a ter estoque.
 
+## Consultar preços por voz no Telegram (opcional)
+Mande um áudio ou texto para o seu bot, como "quanto custa o iPhone 17 Pro de 256 gigas?" ou "perfume Lattafa até 30 dólares". Ele responde com até 5 produtos, preço em dólar e em real, loja e link. Produtos vendidos em mais lojas vêm primeiro; diga "mais barato" para ordenar por preço.
+
+O bot roda no Cloudflare Workers, no plano gratuito, e só responde à sua conversa. Tudo abaixo pode ser feito no navegador do celular. **Nunca escreva o token em arquivos, pedidos ou conversas.**
+
+1. **Criar o bot:** no Telegram, abra o @BotFather, envie `/newbot` e siga as perguntas. Guarde o token.
+2. **Publicar na Cloudflare:** no [painel](https://dash.cloudflare.com/?to=/:account/workers-and-pages), toque em **Create application** → **GitHub**, autorize e escolha este repositório. Preencha e salve:
+   - nome do projeto: `py-prices-bot` (precisa ser exatamente este);
+   - comando de deploy: `npx wrangler deploy` (já vem preenchido);
+   - diretório raiz (*Root directory* ou *Path*, nas opções avançadas): `bot`
+3. **Cadastrar o token:** no projeto criado, em **Settings → Variables and Secrets → Add**, tipo **Secret**, nome `TELEGRAM_BOT_TOKEN`, valor: o token. Toque em **Deploy**.
+4. **Ligar:** abra o endereço do bot (termina em `.workers.dev`) com `/ligar` no fim. Deve aparecer "Pronto!".
+5. **Liberar a sua conversa:** envie "oi" ao bot. Ele responde com um número. Cadastre-o como no passo 3, com o nome `TELEGRAM_CHAT_ID`.
+
+Depois disso, mudanças na pasta `bot/` vão para a Cloudflare sozinhas. Para não gerar publicações à toa a cada leitura de preços, em **Settings → Build → Build watch paths**, deixe só `bot/*`. Se trocar o token, repita os passos 3 e 4.
+
+- **Limites gratuitos por dia:** 10 mil "neurônios" de IA. Uma pergunta de 10 segundos gasta cerca de 30, ou seja, umas 300 perguntas. Se acabarem, volta a funcionar às 21h (horário de Brasília).
+- **Privacidade:** o áudio passa pelo Telegram e pela IA da Cloudflare. O bot não guarda áudios nem perguntas.
+- **Se não responder:** veja **Logs**, no projeto da Cloudflare.
+
 ## O que é cada arquivo
 | Arquivo | Para que serve |
 |---|---|
@@ -90,6 +110,8 @@ Avisa quando: o preço chega no `target_usd`, bate o menor valor em 30 dias, ou 
 | `public/index.html`, `style.css`, `app.js`, `catalogo.js` | A tela |
 | `test_tela.js` | Testes das contas da tela |
 | `buscar_catalogo.sh`, `salvar_catalogo.sh` | Trazem e enviam o catálogo do ramo `dados` do GitHub |
+| `indice_busca.py`, `test_indice.py` | Monta o índice que o bot consulta, a cada publicação do site |
+| `bot/`, `test_bot.mjs` | O bot de voz do Telegram, que roda na Cloudflare |
 | `.github/workflows/` | Os despertadores do GitHub: `scraper.yml` (acompanhados), `catalogo.yml` (catálogo), `acompanhar.yml` (muda a lista quando você envia) e `publicar.yml` (atualiza o site) |
 | `local.py` | Roda tudo no PC: tela + leitura a cada 6 horas |
 | `abrir.bat` | Atalho que liga o `local.py` e abre a tela |
