@@ -112,6 +112,17 @@ assert.strictEqual(await mandar(voz, { cabecalho: 'errada' }), 403);
 assert.strictEqual(chamadas.length, 0);
 await mandar({ ...voz, chat: { id: 7 } }); // estranho não recebe resposta nem gasta cota
 assert.strictEqual(chamadas.length, 0);
+await mandar({ chat: { id: 7, type: 'private' }, text: '/start' }); // só descobre o próprio número
+assert.ok(enviadas.length === 1 && /número a quem cuida dele: 7$/.test(enviadas[0].text));
+await mandar({ chat: { id: -7, type: 'group' }, text: '/start' });
+assert.strictEqual(chamadas.length, 0);
+const comLista = { ...env, TELEGRAM_PERMITIDOS: '7, 8;\n99 ' };
+for (const id of [42, 7, 8, 99]) {
+  await mandar({ ...voz, chat: { id } }, { ambiente: comLista });
+  assert.match(enviadas[0].text, /US\$ 1\.100,00/, String(id));
+}
+await mandar({ ...voz, chat: { id: 9 } }, { ambiente: comLista }); // parte de um número da lista não vale
+assert.strictEqual(chamadas.length, 0);
 await mandar({ chat: { id: 7 }, text: 'oi' }, { ambiente: { ...env, TELEGRAM_CHAT_ID: undefined } });
 assert.match(enviadas[0].text, /conversa é 7\b/);
 await mandar({ chat: { id: 42 }, text: '/start' });
@@ -130,9 +141,11 @@ assert.ok(enviadas[0].text.includes('falha em ***') && !enviadas[0].text.include
 const exigente = { run: async (m, e) => { if (e.vad_filter) throw new Error('ajuste recusado'); return env.AI.run(m, e); } };
 await mandar(voz, { ambiente: { ...env, AI: exigente } });
 assert.match(enviadas[0].text, /US\$ 1\.100,00/);
+await mandar({ ...voz, chat: { id: 7 } }, { ambiente: { ...comLista, AI: { run: async () => { throw new Error('cota'); } } } });
+assert.ok(/Não consegui/.test(enviadas[0].text) && !/Motivo técnico/.test(enviadas[0].text));
 console.error = reclamar;
 console.warn = avisar;
-assert.ok(erros.length === 3 && !erros.join().includes(TOKEN));
+assert.ok(erros.length === 4 && !erros.join().includes(TOKEN));
 
 enviadas = [];
 assert.strictEqual((await worker.fetch(new Request('https://bot.teste/ligar'), env, { waitUntil() {} })).status, 200);
